@@ -45,7 +45,7 @@ class NodePlugin : Plugin<Project> {
         this.project = project
         val nodeExtension = NodeExtension.create(project)
         configureNodeExtension(nodeExtension)
-        project.extensions.create<PackageJsonExtension>(PackageJsonExtension.NAME, project)
+        project.extensions.create<PackageJsonExtension>(PackageJsonExtension.NAME, project, nodeExtension.nodeProjectDir)
         addGlobalTypes()
         addTasks()
         addNpmRule(nodeExtension.enableTaskRules)

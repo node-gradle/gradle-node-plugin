@@ -3,12 +3,13 @@ package com.github.gradle.node
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
 import org.gradle.api.Project
+import org.gradle.api.file.DirectoryProperty
 import org.gradle.kotlin.dsl.property
 
 /**
  * Provides a parsed view of package.json
  */
-open class PackageJsonExtension(project: Project) {
+open class PackageJsonExtension(project: Project, nodeProjectDir: DirectoryProperty) {
 
     /**
      * Raw JsonNode returned by Jackson, this may be removed in a future release
@@ -17,7 +18,7 @@ open class PackageJsonExtension(project: Project) {
 
     init {
         node.finalizeValueOnRead()
-        node.set(project.provider { project.file("package.json").let(ObjectMapper()::readTree) })
+        node.set(nodeProjectDir.map { it.file("package.json").asFile.let(ObjectMapper()::readTree) })
     }
 
     val name = project.provider { node.get().get("name")?.asText() }
