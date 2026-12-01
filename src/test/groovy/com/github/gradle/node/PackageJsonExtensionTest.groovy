@@ -20,6 +20,23 @@ class PackageJsonExtensionTest extends AbstractProjectTest {
         ext.private.get() == false
     }
 
+    def 'use a custom nodeProjectDir'() {
+        when:
+        def subdir = temporaryFolder.newFolder("subdirectory")
+        subdir.toPath().resolve("package.json") << """
+            { "name": "test", "version": "1.10.2", "private": false }
+        """
+        project.apply plugin: 'com.github.node-gradle.node'
+        project.extensions.getByType(NodeExtension.class).nodeProjectDir.set(project.file("${projectDir}/subdirectory"))
+        project.evaluate()
+
+        then:
+        def ext = project.extensions.getByName(PackageJsonExtension.NAME) as PackageJsonExtension
+        ext.name.get() == "test"
+        ext.version.get() == "1.10.2"
+        ext.private.get() == false
+    }
+
     def 'get missing attribute'() {
         when:
         temporaryFolder.newFile("package.json") << """
