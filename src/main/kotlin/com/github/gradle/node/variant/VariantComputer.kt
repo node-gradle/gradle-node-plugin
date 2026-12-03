@@ -8,14 +8,25 @@ import org.gradle.api.file.Directory
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.provider.Provider
+import java.io.File
+
+/**
+ * Directory containing the user-provided Node.js executable, if `nodeExecutable` is set.
+ */
+internal fun explicitNodeBinDir(nodeExtension: NodeExtension): File? =
+    nodeExtension.nodeExecutable.orNull?.asFile?.absoluteFile?.parentFile
 
 /**
  * Get the expected node binary name, node.exe on Windows and node everywhere else.
+ * A user-provided `nodeExecutable` takes precedence.
  */
 fun computeNodeExec(nodeExtension: NodeExtension, nodeBinDirProvider: Provider<Directory>): Provider<String> {
     return zip(nodeExtension.download, nodeBinDirProvider).map {
         val (download, nodeBinDir) = it
-        if (download) {
+        val explicit = nodeExtension.nodeExecutable.orNull
+        if (explicit != null) {
+            explicit.asFile.absolutePath
+        } else if (download) {
             val nodeCommand = if (nodeExtension.resolvedPlatform.get().isWindows()) "node.exe" else "node"
             nodeBinDir.dir(nodeCommand).asFile.absolutePath
         } else "node"
@@ -57,7 +68,12 @@ internal fun computeExec(
         val command = if (nodeExtension.resolvedPlatform.get().isWindows()) {
             cfgCommand.mapIf({ it == unixCommand }) { windowsCommand }
         } else cfgCommand
-        if (download) binDir.dir(command).asFile.absolutePath else command
+        val explicitBinDir = explicitNodeBinDir(nodeExtension)
+        if (explicitBinDir != null) {
+            // A bare command name is looked up next to the explicit node; absolute paths are left alone
+            val sibling = File(explicitBinDir, command)
+            if (File(command).parentFile == null && sibling.exists()) sibling.absolutePath else command
+        } else if (download) binDir.dir(command).asFile.absolutePath else command
     }
 }
 

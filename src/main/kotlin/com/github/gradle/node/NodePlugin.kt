@@ -52,6 +52,10 @@ class NodePlugin : Plugin<Project> {
         addPnpmRule(nodeExtension.enableTaskRules)
         addYarnRule(nodeExtension.enableTaskRules)
         project.afterEvaluate {
+            if (nodeExtension.nodeExecutable.isPresent && nodeExtension.download.get()) {
+                project.logger.warn("node.download is ignored because node.nodeExecutable is set")
+                nodeExtension.download.set(false)
+            }
             if (nodeExtension.download.get()) {
                 nodeExtension.distBaseUrl.orNull?.let { addRepository(it, nodeExtension.allowInsecureProtocol.orNull) }
                 configureNodeSetupTask(nodeExtension)

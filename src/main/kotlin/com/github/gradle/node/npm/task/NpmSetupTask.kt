@@ -12,6 +12,7 @@ import org.gradle.api.provider.Provider
 import org.gradle.api.provider.ProviderFactory
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.Internal
+import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.TaskAction
 import org.gradle.kotlin.dsl.listProperty
@@ -41,6 +42,13 @@ abstract class NpmSetupTask : BaseTask() {
 
     @get:Input
     val download = nodeExtension.download
+
+    /**
+     * Path of the explicit Node.js executable (if any), since it determines which node installs npm.
+     */
+    @get:Input
+    @get:Optional
+    val nodeExecutablePath: Provider<String> = nodeExtension.nodeExecutable.map { it.asFile.absolutePath }
 
     @get:OutputDirectory
     val npmDir by lazy {

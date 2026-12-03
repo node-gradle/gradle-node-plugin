@@ -213,6 +213,11 @@ node {
     // It will be unpacked in the workDir
     version = "18.17.1"
 
+    // Path to an existing Node.js executable to use instead of downloading Node.js or finding it on the PATH
+    // See "Using an Existing Node.js Executable" below
+    // Unset by default
+    nodeExecutable = file("/path/to/bin/node")
+
     // Version of npm to use
     // If specified, installs it in the npmWorkDir
     // If empty, the plugin will use the npm command bundled with Node.js
@@ -260,6 +265,33 @@ node {
     nodeProxySettings = ProxySettings.SMART
 }
 ```
+
+### Using an Existing Node.js Executable
+
+If Node.js is provisioned outside the build (for example by Nix, where the downloaded binary cannot run, or in a
+locked-down environment) point `nodeExecutable` at it:
+
+```gradle
+node {
+    nodeExecutable = file("/nix/store/<hash>-nodejs-24.x/bin/node")
+}
+```
+
+The executable does not need to be on the `PATH`. When it is set:
+
+* Nothing is downloaded: `download` is ignored (a warning is logged if it is `true`), `nodeSetup` is skipped and
+  `version`, `distBaseUrl` and `workDir` are not used to locate Node.js.
+* The executable is used wherever the plugin runs `node`.
+* `npm`, `npx` and `pnpm` are taken from the same directory, if they exist there. Set `npmCommand`, `npxCommand` or
+  `pnpmCommand` to an absolute path to override this. Yarn is still installed by `yarnSetup`, as usual.
+* The directory of the executable is placed first on the `PATH` of every process the plugin starts, including the
+  `*Setup` tasks, so child processes and `#!/usr/bin/env node` scripts find the same `node`.
+* The build fails with a clear message before any process is started if the file does not exist or is not executable.
+* `npmSetup` is re-run when the path of the executable changes.
+
+The plugin does not compare the version of the given executable with `version`. `version` only selects which
+distribution to download, so it has no meaning here; the plugin's only other use of it (treating Node.js 14 or older
+as having a legacy npm) is overridden by setting `oldNpm`/`npmVersion` as usual. The plugin does not read `.nvmrc`.
 
 ### Using a Custom (project-local) Version of `npm`
 
