@@ -102,7 +102,11 @@ echo "${name} \$* PATH=\$PATH" >> '${log.absolutePath}'
 
         when:
         def otherBin = directory("other-node/bin")
-        ["node", "npm", "npx"].each { new File(binDir, it).with { f -> new File(otherBin, it).text = f.text; new File(otherBin, it).executable = true } }
+        ["node", "npm", "npx"].each { name ->
+            def copy = new File(otherBin, name)
+            copy.text = new File(binDir, name).text
+            copy.executable = true
+        }
         buildFile.text = buildFile.text.replace("fake-node/bin/node", "other-node/bin/node")
         def third = build("npmSetup")
 

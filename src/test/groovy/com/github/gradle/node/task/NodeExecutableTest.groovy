@@ -1,6 +1,7 @@
 package com.github.gradle.node.task
 
 import com.github.gradle.node.npm.task.NpmSetupTask
+import com.github.gradle.node.npm.task.NpmTask
 import com.github.gradle.node.npm.task.NpxTask
 import com.github.gradle.node.util.PlatformHelperKt
 import org.gradle.api.GradleException
@@ -20,8 +21,9 @@ class NodeExecutableTest extends AbstractTaskTest {
         executable('npx')
     }
 
-    private File executable(String name) {
-        def file = new File(binDir, name)
+    private File executable(String name, File dir = binDir) {
+        def file = new File(dir, name)
+        file.parentFile.mkdirs()
         file.text = '#!/bin/sh\n'
         file.executable = true
         return file
@@ -60,19 +62,16 @@ class NodeExecutableTest extends AbstractTaskTest {
 
         where:
         taskType | expected | configure
-        com.github.gradle.node.npm.task.NpmTask | 'npm' | { it.npmCommand.set(['run', 'x']) }
+        NpmTask | 'npm' | { it.npmCommand.set(['run', 'x']) }
         NpxTask | 'npx' | { it.command.set('x') }
     }
 
     def "explicit npmCommand given as absolute path wins over the sibling"() {
         given:
-        def other = new File(projectDir, 'other/npm')
-        other.parentFile.mkdirs()
-        other.text = '#!/bin/sh\n'
-        other.executable = true
+        def other = executable('npm', new File(projectDir, 'other'))
         nodeExtension.nodeExecutable.set(fakeNode)
         nodeExtension.npmCommand.set(other.absolutePath)
-        def task = project.tasks.create('simple', com.github.gradle.node.npm.task.NpmTask)
+        def task = project.tasks.create('simple', NpmTask)
         mockProjectApiHelperExec(task)
         task.npmCommand.set(['install'])
 
