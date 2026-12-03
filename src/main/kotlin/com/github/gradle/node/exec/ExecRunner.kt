@@ -2,6 +2,8 @@ package com.github.gradle.node.exec
 
 import com.github.gradle.node.NodeExtension
 import com.github.gradle.node.util.ProjectApiHelper
+import com.github.gradle.node.variant.explicitNodeBinDir
+import org.gradle.api.GradleException
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.process.ExecResult
 import java.io.File
@@ -41,8 +43,30 @@ fun computeWorkingDir(nodeProjectDir: DirectoryProperty, execConfiguration: Exec
  * Specific implementations likely use the same configuration but may assign
  * different meaning to its values.
  */
+/**
+ * Fails with a clear message if `nodeExecutable` is set but does not point to an executable file.
+ */
+internal fun validateNodeExecutable(extension: NodeExtension) {
+    val file = extension.nodeExecutable.orNull?.asFile ?: return
+    if (!file.exists()) {
+        throw GradleException("node.nodeExecutable points to '${file.absolutePath}', which does not exist")
+    }
+    if (!file.isFile) {
+        throw GradleException("node.nodeExecutable points to '${file.absolutePath}', which is not a file")
+    }
+    if (!file.canExecute()) {
+        throw GradleException("node.nodeExecutable points to '${file.absolutePath}', which is not executable")
+    }
+}
+
 class ExecRunner {
-    fun execute(projectHelper: ProjectApiHelper, extension: NodeExtension, execConfiguration: ExecConfiguration): ExecResult {
+    fun execute(projectHelper: ProjectApiHelper, extension: NodeExtension, originalConfiguration: ExecConfiguration): ExecResult {
+        validateNodeExecutable(extension)
+        // The directory of an explicit node goes first on PATH for every process we start
+        val explicitBinDir = explicitNodeBinDir(extension)
+        val execConfiguration = if (explicitBinDir == null) originalConfiguration else originalConfiguration.copy(
+            additionalBinPaths = listOf(explicitBinDir.absolutePath) + originalConfiguration.additionalBinPaths
+        )
         return projectHelper.exec {
             executable = execConfiguration.executable
             args = execConfiguration.args

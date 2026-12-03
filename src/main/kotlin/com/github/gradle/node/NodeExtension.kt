@@ -114,6 +114,20 @@ open class NodeExtension(project: Project) {
     val download = project.objects.property<Boolean>().convention(false)
 
     /**
+     * Path to an existing Node.js executable to use instead of downloading Node.js or finding `node` on the `PATH`.
+     *
+     * When set:
+     * * nothing is downloaded (download is ignored, `nodeSetup` is skipped) and [version] is not used to locate
+     *   a distribution; the version of the given executable is not checked against [version]
+     * * this executable is used wherever the plugin runs `node`
+     * * `npm`, `npx` and `pnpm` are taken from the same directory, unless the matching `*Command` is set to
+     *   an absolute path
+     * * the executable's directory is placed first on the `PATH` of every process the plugin starts
+     * * the build fails before starting a process if the file does not exist or is not executable
+     */
+    val nodeExecutable = project.objects.fileProperty()
+
+    /**
      * Whether the plugin automatically should add the proxy configuration to npm and yarn commands
      * according the proxy configuration defined for Gradle
      *
