@@ -30,7 +30,7 @@ jobs:
       - name: Install Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 18
+          node-version: 24
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4.4.1
         with:

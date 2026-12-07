@@ -2,13 +2,11 @@ package com.github.gradle.node.task
 
 import com.github.gradle.AbstractProjectTest
 import com.github.gradle.node.NodeExtension
-import com.github.gradle.node.util.ProjectApiHelper
 import org.gradle.api.Action
 import org.gradle.api.Task
+import org.gradle.process.ExecOperations
 import org.gradle.process.ExecResult
 import org.gradle.process.ExecSpec
-
-import java.lang.reflect.Field
 
 abstract class AbstractTaskTest extends AbstractProjectTest {
     ExecResult execResult
@@ -23,28 +21,16 @@ abstract class AbstractTaskTest extends AbstractProjectTest {
         nodeExtension = NodeExtension.get(project)
     }
 
-    protected mockProjectApiHelperExec(Task task, String fieldName = "projectHelper") {
-        Field projectApiHelperField = findProjectApiHelperTaskField(task, fieldName)
-        projectApiHelperField.setAccessible(true)
-        ProjectApiHelper projectApiHelper = Spy(projectApiHelperField.get(task)) as ProjectApiHelper
-        projectApiHelper.exec(_ as Action<ExecSpec>) >> { Action<ExecSpec> action ->
+    protected <T extends Task> T mockExecOperationsExec(T task) {
+        T taskSpy = Spy(task) as T
+        ExecOperations execOperations = Spy(project.services.get(ExecOperations)) as ExecOperations
+        execOperations.exec(_ as Action<ExecSpec>) >> { Action<ExecSpec> action ->
             action.execute(execSpec)
             return execResult
         }
-        projectApiHelperField.set(task, projectApiHelper)
-        projectApiHelperField.setAccessible(false)
-    }
 
-    private static Field findProjectApiHelperTaskField(Task task, String fieldName) {
-        Class<?> type = task.getClass()
-        while (type != null) {
-            try {
-                return type.getDeclaredField(fieldName)
-            } catch (NoSuchFieldException _) {
-                type = type.getSuperclass()
-            }
-        }
-        throw new IllegalStateException("No ${fieldName} field found in class ${task.getClass()}")
+        taskSpy.getExecOperations() >> execOperations
+        return taskSpy
     }
 
     protected static containsPath(final Map<String, ?> env) {
