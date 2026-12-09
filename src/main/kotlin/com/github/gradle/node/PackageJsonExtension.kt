@@ -1,49 +1,51 @@
 package com.github.gradle.node
 
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.databind.ObjectMapper
+
+import com.github.cliftonlabs.json_simple.JsonObject
+import com.github.cliftonlabs.json_simple.Jsoner
+import com.github.cliftonlabs.json_simple.Jsoner.mintJsonKey
 import org.gradle.api.Project
-import org.gradle.kotlin.dsl.property
+import org.gradle.api.provider.Provider
+import java.io.File
+
 
 /**
  * Provides a parsed view of package.json
  */
 open class PackageJsonExtension(project: Project) {
-
-    /**
-     * Raw JsonNode returned by Jackson, this may be removed in a future release
-     */
-    val node = project.objects.property<JsonNode>()
+    private val node: Provider<JsonObject>
 
     init {
-        node.finalizeValueOnRead()
-        node.set(project.provider { project.file("package.json").let(ObjectMapper()::readTree) })
+        node = project.provider { project.file("package.json")
+            .let(File::readText)
+            .let { Jsoner.deserialize(it, JsonObject()) }
+        }
     }
 
-    val name = project.provider { node.get().get("name")?.asText() }
+    val name = project.provider { node.get().getString(mintJsonKey("name", null)) }
 
-    val version = project.provider { node.get().get("version")?.asText() }
+    val version = project.provider { node.get().getString(mintJsonKey("version", null)) }
 
-    val description = project.provider { node.get().get("description")?.asText() }
+    val description = project.provider { node.get().getString(mintJsonKey("description", null)) }
 
-    val homepage = project.provider { node.get().get("homepage")?.asText() }
+    val homepage = project.provider { node.get().getString(mintJsonKey("homepage", null)) }
 
-    val license = project.provider { node.get().get("license")?.asText() }
+    val license = project.provider { node.get().getString(mintJsonKey("license", null)) }
 
-    val private = project.provider { node.get().get("private")?.asBoolean() }
+    val private = project.provider { node.get().getBoolean(mintJsonKey("private", null)) }
 
     /**
      * Get the text value of a given field
      */
     fun get(name: String): String? {
-        return node.get().get(name)?.asText()
+        return node.get().getString(mintJsonKey(name, null))
     }
 
     /**
      * Get the boolean value of a given field
      */
     fun getBoolean(name: String): Boolean? {
-        return node.get().get(name)?.asBoolean()
+        return node.get().getBoolean(mintJsonKey(name, null))
     }
 
     /**
@@ -51,8 +53,10 @@ open class PackageJsonExtension(project: Project) {
      *
      * e.g. <pre>{ "outer": { "inner": "nested } }</pre>
      */
-    fun get(vararg name: String): String {
-        return name.fold(node.get()) { acc, next -> acc.get(next) }.asText()
+    fun get(vararg name: String): String? {
+        return name.dropLast(1)
+            .fold(node.get()) { acc, next -> acc.getMapOrDefault(mintJsonKey(next, JsonObject())) }
+            .getString(mintJsonKey(name.last(), null))
     }
 
     companion object {

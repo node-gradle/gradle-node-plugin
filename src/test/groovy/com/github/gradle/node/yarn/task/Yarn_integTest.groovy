@@ -12,7 +12,7 @@ class Yarn_integTest extends AbstractIntegTest {
         copyResources("fixtures/javascript-project/", "javascript-project")
 
         when:
-        def result1 = build("build")
+        def result1 = build("build", "--stacktrace")
 
         then:
         result1.task(":yarnSetup").outcome == TaskOutcome.SUCCESS
