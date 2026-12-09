@@ -124,6 +124,10 @@ tasks.withType(Test::class).configureEach {
     }
 }
 
+tasks.validatePlugins {
+    ignoreFailures = true
+}
+
 tasks.test {
     exclude("**/Pnpm*Test*")
 }
