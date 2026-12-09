@@ -100,10 +100,8 @@ tasks.withType(Test::class).configureEach {
 
     testClassesDirs = files(sourceSets.test.map { it.output.classesDirs })
     classpath = files(sourceSets.test.map { it.runtimeClasspath })
-
-    val processorsCount = Runtime.getRuntime().availableProcessors()
-    val safeMaxForks = if (processorsCount > 2) processorsCount.div(2) else processorsCount
-    maxParallelForks = safeMaxForks
+    
+    maxParallelForks = 1
     testLogging {
         events = setOf(TestLogEvent.SKIPPED, TestLogEvent.FAILED)
         exceptionFormat = TestExceptionFormat.FULL
