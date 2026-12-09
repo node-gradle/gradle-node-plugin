@@ -8,15 +8,46 @@ on:
   workflow_dispatch:
 
 jobs:
-  build:
+  build-linux:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        java: [17]
+        params: [build, pnpmTests]
+        gradleVersion:
+          - "6.9.4"
+          - "7.6.3"
+          - "8.10.2"
+          - "9.6.1"
+          - "9.9.3"
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+      - name: Install Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: ${{ matrix.java }}
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4.4.1
+        with:
+          develocity-access-key: ${{ secrets.GRADLE_ENTERPRISE_ACCESS_KEY }}
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+      - name: Build
+        run: ./gradlew "-Pcom.github.gradle.node.predictivetestselection=${{ github.event_name == 'pull_request' }}" "-PtestedGradleVersion=${{ matrix.gradleVersion }}" ${{ matrix.params }}
+
+  build-others:
     runs-on: ${{ matrix.config.os }}
     strategy:
       fail-fast: false
       matrix:
         config:
-          - {os: ubuntu-latest,  java: 17, params: "'-PtestedGradleVersion=6.9.4|7.6.3' pnpmTests" }
-          - {os: ubuntu-latest,  java: 17, params: "'-PtestedGradleVersion=6.9.4|7.6.3' build" }
-          - {os: ubuntu-latest,  java: 17, params: "'-PtestedGradleVersion=8.10.2' build pnpmTests"}
           - {os: windows-latest, java: 17, params: "build pnpmTests" }
           - {os: macos-latest,   java: 17, params: "build pnpmTests" }
     steps:
